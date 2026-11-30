@@ -1,0 +1,21 @@
+{
+  "name": "echomap",
+  "version": "1.0.0",
+  "description": "EchoMap: voice-first spoken landmark chains for last-mile delivery in unmapped neighbourhoods.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/parser.test.js"
+  },
+  "keywords": [
+    "voice",
+    "web-speech-api",
+    "delivery",
+    "landmarks",
+    "accessibility"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

@@ -1,0 +1,97 @@
+[
+  {
+    "id": "seed-chennai-1",
+    "orderLabel": "Order #1038 (2 items)",
+    "neighbourhood": "Velachery, Chennai",
+    "city": "Chennai",
+    "language": "ta-IN",
+    "pin": { "lat": 12.9815, "lng": 80.2180 },
+    "confidence": 85,
+    "confirmedDeliveries": 4,
+    "customerCount": 2,
+    "landmarks": [
+      {
+        "text": "Anjaneya temple opposite the bus stand",
+        "type": "temple",
+        "relation": "opposite",
+        "icon": "🛕",
+        "canonical": "hanuman_temple",
+        "canonicalIds": ["hanuman_temple", "bus_stop"]
+      },
+      {
+        "text": "tea kadai beside the blue iron gate",
+        "type": "tea stall",
+        "relation": "beside",
+        "icon": "☕",
+        "canonical": "tea_stall",
+        "canonicalIds": ["tea_stall", "gate"]
+      },
+      {
+        "text": "outside staircase with green door",
+        "type": "staircase",
+        "relation": "none",
+        "icon": "🪜",
+        "canonical": "staircase",
+        "canonicalIds": ["staircase"]
+      }
+    ]
+  },
+  {
+    "id": "seed-bengaluru-2",
+    "orderLabel": "Order #1039 (3 items)",
+    "neighbourhood": "Koramangala 8th Block, Bengaluru",
+    "city": "Bengaluru",
+    "language": "kn-IN",
+    "pin": { "lat": 12.9412, "lng": 77.6214 },
+    "confidence": 60,
+    "confirmedDeliveries": 1,
+    "customerCount": 1,
+    "landmarks": [
+      {
+        "text": "Iyengar bakery near the banyan tree",
+        "type": "shop",
+        "relation": "near",
+        "icon": "🥐",
+        "canonical": "bakery",
+        "canonicalIds": ["bakery", "banyan_tree"]
+      },
+      {
+        "text": "water tank behind the medical shop",
+        "type": "other",
+        "relation": "behind",
+        "icon": "💧",
+        "canonical": "water_tank",
+        "canonicalIds": ["water_tank", "medical_shop"]
+      }
+    ]
+  },
+  {
+    "id": "seed-hyderabad-3",
+    "orderLabel": "Order #1040 (1 item)",
+    "neighbourhood": "Madhapur, Hyderabad",
+    "city": "Hyderabad",
+    "language": "te-IN",
+    "pin": { "lat": 17.4483, "lng": 78.3915 },
+    "confidence": 40,
+    "confirmedDeliveries": 0,
+    "customerCount": 1,
+    "landmarks": [
+      {
+        "text": "Irani chai shop opposite the main gate",
+        "type": "tea stall",
+        "relation": "opposite",
+        "icon": "☕",
+        "canonical": "tea_stall",
+        "canonicalIds": ["tea_stall", "gate"]
+      },
+      {
+        "text": "house beside the overhead tank",
+        "type": "house",
+        "relation": "beside",
+        "icon": "🏠",
+        "canonical": "house",
+        "canonicalIds": ["house", "water_tank"]
+      }
+    ]
+  }
+]

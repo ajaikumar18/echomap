@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EchoMap — Voice Landmark Chains</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v1a7 7 0 0 1-14 0v-1"/>
+            <line x1="12" y1="18" x2="12" y2="22"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-name">EchoMap</h1>
+          <div class="brand-tag">Spoken landmarks for the last 150 m</div>
+        </div>
+      </div>
+
+      <nav class="nav-pill-group" role="tablist" aria-label="EchoMap views">
+        <button id="tab-customer" class="nav-pill" role="tab" aria-selected="true" aria-controls="view-customer">Customer</button>
+        <button id="tab-rider" class="nav-pill" role="tab" aria-selected="false" aria-controls="view-rider">Rider</button>
+        <button id="tab-dashboard" class="nav-pill" role="tab" aria-selected="false" aria-controls="view-dashboard">Dashboard</button>
+      </nav>
+
+      <div class="topbar-right">
+        <span class="live-indicator" title="Backend status">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span id="serverStatusText" class="tabular">Ready</span>
+        </span>
+        <button id="demoBtn" class="demo-trigger" type="button" aria-label="Run cross-language Demo mode without microphone">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span id="demoBtnLabel">Demo Mode</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section id="demoPanel" class="demo-drawer" hidden aria-live="polite">
+      <div class="row-between">
+        <div>
+          <strong>Cross-Language Guided Demo</strong>
+          <span style="font-size: 0.8rem; color: #a8a29e; margin-left: 8px;">Simulated mic + offline translation + 150 m merge</span>
+        </div>
+        <button id="closeDemoPanel" class="link-btn" style="color: #93c5fd;" type="button">Dismiss</button>
+      </div>
+      <ol id="demoLogList"></ol>
+    </section>
+
+    <div id="browserSupportBanner" class="banner banner-warn" hidden role="status"></div>
+
+    <!-- ==================== CUSTOMER VIEW ==================== -->
+    <section id="view-customer" class="view-panel" role="tabpanel" aria-labelledby="tab-customer">
+      <div class="context-strip">
+        <div class="order-pill-group">
+          <span class="order-tag">Order #1042 · 2 items</span>
+          <span class="gps-gap-tag">Pin accuracy: ±150 m (unmapped lane)</span>
+        </div>
+        <div class="inline-controls">
+          <select id="customerLangSelect" class="compact-select" aria-label="Customer speech language">
+            <option value="en-IN">English (IN)</option>
+            <option value="hi-IN">Hindi (हिन्दी)</option>
+            <option value="ta-IN">Tamil (தமிழ்)</option>
+            <option value="kn-IN">Kannada (ಕನ್ನಡ)</option>
+            <option value="te-IN">Telugu (తెలుగు)</option>
+          </select>
+          <select id="neighbourhoodSelect" class="compact-select" aria-label="Select neighbourhood pin">
+            <option value="12.9815,80.2180,Velachery, Chennai">Velachery, Chennai</option>
+            <option value="12.9412,77.6214,Koramangala, Bengaluru">Koramangala, Bengaluru</option>
+            <option value="17.4483,78.3915,Madhapur, Hyderabad">Madhapur, Hyderabad</option>
+            <option value="13.0339,80.2619,Mylapore, Chennai">Mylapore, Chennai</option>
+            <option value="12.9784,77.6408,Indiranagar, Bengaluru">Indiranagar, Bengaluru</option>
+          </select>
+          <button id="useGpsBtn" class="btn btn-sm" type="button" aria-label="Use browser GPS pin">Use GPS</button>
+          <span id="gpsStatus" class="mono muted" style="font-size: 0.76rem;">12.9815, 80.2180</span>
+        </div>
+      </div>
+
+      <div class="split-grid">
+        <!-- Voice Stage -->
+        <div class="sheet voice-stage">
+          <div class="row-between" style="width: 100%;">
+            <span class="kicker" style="margin: 0;">Step 1 · Speak Landmarks</span>
+            <button id="replayCustomerIntroBtn" class="btn btn-sm" type="button" aria-label="Hear customer prompt aloud">Hear Prompt</button>
+          </div>
+
+          <p id="customerIntroPrompt" class="prompt-quote">
+            "Tell us how to find your home, as you would tell a friend. Take 20 seconds."
+          </p>
+
+          <div id="fixingStepBanner" class="banner banner-info" hidden></div>
+
+          <div class="mic-halo">
+            <button id="customerMicBtn" class="mic-btn" type="button" aria-label="Tap microphone and speak landmarks">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" y1="19" x2="12" y2="22"/>
+              </svg>
+              <span id="customerMicLabel">TAP TO SPEAK</span>
+            </button>
+          </div>
+
+          <div class="waveform-box" aria-label="Ambient noise meter">
+            <div class="waveform-meta">
+              <span>Ambient Noise</span>
+              <span id="customerNoiseStatus" class="mono">Quiet</span>
+            </div>
+            <div id="customerNoiseBars" class="noise-bars" aria-hidden="true"></div>
+          </div>
+
+          <div id="customerCaptions" class="caption-ribbon" aria-live="polite" aria-label="Live speech captions">
+            <span class="caption-placeholder">Live captions will appear here as you speak...</span>
+          </div>
+
+          <div id="customerAltChips" class="alt-chips" aria-label="Top recognition alternatives"></div>
+          <div id="customerAlert" class="banner banner-warn" hidden role="alert"></div>
+
+          <div id="unknownWordsBox" class="banner banner-info" hidden>
+            <div id="unknownWordsText"></div>
+            <div style="margin-top: 8px;">
+              <button id="acceptUnknownBtn" class="btn btn-sm btn-teal" type="button">Yes, keep as written</button>
+            </div>
+          </div>
+
+          <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <button id="toggleCustomerTextBtn" class="link-btn" type="button">Voice not working? Type here</button>
+            <span class="muted" style="font-size: 0.78rem;">Say "Yes" or "No" after readback</span>
+          </div>
+
+          <div id="customerFallbackBox" class="fallback-drawer" hidden>
+            <label class="kicker" for="customerTextInput" style="display: block;">Type or test a phrase</label>
+            <div class="input-row">
+              <input id="customerTextInput" class="text-field" type="text"
+                placeholder="e.g. The closed shop opposite the gate, then the staircase with the green railing."
+                aria-label="Type your landmark description" />
+              <button id="customerTextSubmitBtn" class="btn btn-vermilion" type="button">Parse Steps</button>
+            </div>
+            <div class="sample-row">
+              <button type="button" class="sample-chip" data-sample="The closed shop opposite the gate, then the staircase with the green railing.">Closed shop + stairs</button>
+              <button type="button" class="sample-chip" data-sample="Anjaneya swamy temple beside tea kadai, then blue iron gate near pani ki tanki.">Mixed Tamil/Hindi</button>
+              <button type="button" class="sample-chip" data-sample="the shut medical store across from the gate, the stairs with green railing">Merge variant</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Parsed Chain Preview & Confirmation -->
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+          <div id="customerEmptyState" class="sheet" style="text-align: center; padding: 48px 22px;">
+            <div class="kicker">Step 2 · Landmark Route</div>
+            <h2 class="sheet-title" style="margin-bottom: 8px;">No landmarks parsed yet</h2>
+            <p class="muted" style="margin: 0 auto; max-width: 340px;">
+              Speak a natural route (e.g., <em>"closed shop opposite the gate, then green railing stairs"</em>). EchoMap confirms every step aloud before saving.
+            </p>
+          </div>
+
+          <div id="customerChainCard" class="sheet" hidden>
+            <div class="row-between" style="margin-bottom: 12px;">
+              <div>
+                <div class="kicker">Step 2 · Confirm Before Saving</div>
+                <h2 class="sheet-title">Landmark Chain</h2>
+              </div>
+              <button id="readbackBtn" class="btn btn-sm" type="button" aria-label="Read chain back aloud">Read Back</button>
+            </div>
+
+            <p id="customerReadbackText" class="banner banner-info" style="margin: 0 0 14px;"></p>
+            <div id="customerCards" class="route-timeline"></div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px;">
+              <button id="confirmChainBtn" class="btn btn-teal" type="button" aria-label="Confirm and save landmark chain">Yes, Save Chain</button>
+              <button id="fixStepPromptBtn" class="btn btn-amber" type="button" aria-label="Fix a specific step">No / Fix a Step</button>
+            </div>
+
+            <div id="stepFixPicker" hidden style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hairline);">
+              <div class="kicker" style="margin-bottom: 8px;">Which step should I fix?</div>
+              <div id="stepFixButtons" class="alt-chips"></div>
+            </div>
+          </div>
+
+          <div id="customerSaveBanner" class="banner banner-ok" hidden role="status"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== RIDER VIEW ==================== -->
+    <section id="view-rider" class="view-panel" role="tabpanel" aria-labelledby="tab-rider" hidden>
+      <div class="context-strip">
+        <div class="inline-controls">
+          <label class="kicker" for="riderLangSelect" style="margin: 0;">Rider Language</label>
+          <select id="riderLangSelect" class="compact-select" aria-label="Rider speech and command language">
+            <option value="en-IN">English (IN)</option>
+            <option value="hi-IN">Hindi (हिन्दी)</option>
+            <option value="ta-IN">Tamil (தமிழ்)</option>
+            <option value="kn-IN">Kannada (ಕನ್ನಡ)</option>
+            <option value="te-IN">Telugu (తెలుగు)</option>
+          </select>
+          <label class="switch-label">
+            <input type="checkbox" id="handsFreeToggle" />
+            Hands-Free Auto-Listen
+          </label>
+        </div>
+        <div class="inline-controls">
+          <span class="tag mono" id="riderSpeedLabel">1.00x</span>
+          <span class="tag" id="ttsModeBadge">TTS: Ready</span>
+          <span class="tag tag-rel" id="translateNotice">Built-in translator</span>
+        </div>
+      </div>
+
+      <div class="split-grid rider-split">
+        <div class="sheet">
+          <div class="row-between" style="margin-bottom: 12px;">
+            <div>
+              <div class="kicker">Dispatch Queue</div>
+              <h2 class="sheet-title">Pick Order</h2>
+            </div>
+            <button id="refreshOrdersBtn" class="btn btn-sm" type="button">Refresh</button>
+          </div>
+          <div id="riderOrderList" class="order-list" aria-label="Available delivery orders"></div>
+        </div>
+
+        <div id="riderEmptyState" class="sheet" style="text-align: center; padding: 48px 22px;">
+          <div class="kicker">Hands-Free Audio Guide</div>
+          <h2 class="sheet-title" style="margin-bottom: 8px;">Select a delivery order</h2>
+          <p class="muted" style="margin: 0 auto; max-width: 360px;">
+            Steps are translated offline into your chosen language and spoken aloud with voice command control.
+          </p>
+        </div>
+
+        <div id="riderPlayerCard" class="sheet" hidden>
+          <div class="row-between" style="margin-bottom: 14px;">
+            <div>
+              <div class="kicker">Active Route</div>
+              <h2 id="riderActiveTitle" class="sheet-title">Spoken Landmark Guide</h2>
+            </div>
+            <span id="riderStepCounter" class="tag tag-rel mono">Step 1</span>
+          </div>
+
+          <div class="bilingual-grid">
+            <div class="bilingual-col">
+              <h4>Original Customer Captions</h4>
+              <div id="riderOriginalSteps" class="route-timeline"></div>
+            </div>
+            <div class="bilingual-col">
+              <h4>Translated Rider Chain</h4>
+              <div id="riderTranslatedSteps" class="route-timeline"></div>
+            </div>
+          </div>
+
+          <div class="voice-stage" style="padding: 18px 0 12px;">
+            <div class="mic-halo">
+              <button id="riderMicBtn" class="mic-btn rider-mic" type="button" aria-label="Tap microphone for rider voice commands">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+                  <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+                </svg>
+                <span id="riderMicLabel">VOICE COMMAND</span>
+              </button>
+            </div>
+
+            <div class="waveform-box">
+              <div class="waveform-meta">
+                <span>Road Noise</span>
+                <span id="riderNoiseStatus" class="mono">Quiet</span>
+              </div>
+              <div id="riderNoiseBars" class="noise-bars" aria-hidden="true"></div>
+            </div>
+
+            <div id="riderCaptions" class="caption-ribbon" aria-live="polite">
+              <span class="caption-placeholder">Say: "Repeat", "Next step", "Slower", "Faster", "Found it", or "Can't find it"</span>
+            </div>
+            <div id="riderAltChips" class="alt-chips"></div>
+            <div id="riderAlert" class="banner banner-info" hidden role="status"></div>
+          </div>
+
+          <div class="rider-controls" aria-label="Rider backup controls">
+            <button id="btnRepeat" class="btn btn-cobalt" type="button">Repeat</button>
+            <button id="btnNextStep" class="btn btn-cobalt" type="button">Next Step</button>
+            <button id="btnSlower" class="btn" type="button">Slower (-25%)</button>
+            <button id="btnFaster" class="btn" type="button">Faster (+25%)</button>
+            <button id="btnFoundIt" class="btn btn-teal" type="button">Found It (+10)</button>
+            <button id="btnWrongStep" class="btn btn-crimson" type="button">Can't Find It (-15)</button>
+          </div>
+
+          <p class="muted" style="font-size: 0.78rem; margin: 10px 0 0;">
+            <strong>Voice commands (EN / HI / TA / KN / TE):</strong>
+            Repeat (<em>dobara / marubadiyum / matte / malli</em>) ·
+            Next (<em>agla / adutha / mundhe / mundu</em>) ·
+            Slower (<em>dheere / medhuva / nidhana / mellaga</em>) ·
+            Faster (<em>tez / vegama / bega / twaraga</em>) ·
+            Found (<em>mil gaya / kidaichiduchu / sikthu / dorikindi</em>) ·
+            Wrong (<em>galat / thappu / tappu / dorakaledu</em>)
+          </p>
+
+          <div id="riderWrongBox" class="fallback-drawer" hidden style="margin-top: 12px; border-color: var(--crimson); background: var(--crimson-soft);">
+            <strong style="color: #881337;">Which step was wrong?</strong>
+            <div id="riderWrongStepBtns" class="alt-chips" style="margin: 8px 0;"></div>
+            <div class="input-row">
+              <button id="riderRecordFixBtn" class="btn btn-sm btn-amber" type="button">Record Better Landmark</button>
+              <input id="riderFixInput" class="text-field" type="text" placeholder="Or type better landmark..." aria-label="Type better landmark" />
+              <button id="riderFixSubmitBtn" class="btn btn-sm btn-teal" type="button">Save Fix</button>
+            </div>
+          </div>
+
+          <div id="riderFallbackBox" class="fallback-drawer" hidden style="margin-top: 12px;">
+            <label class="kicker" for="riderTextCmdInput" style="display: block;">Type rider command</label>
+            <div class="input-row">
+              <input id="riderTextCmdInput" class="text-field" type="text" placeholder="repeat, next step, slower, faster, found it, wrong" aria-label="Type rider command" />
+              <button id="riderTextCmdBtn" class="btn btn-cobalt" type="button">Run</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DASHBOARD VIEW ==================== -->
+    <section id="view-dashboard" class="view-panel" role="tabpanel" aria-labelledby="tab-dashboard" hidden>
+      <div id="dashboardKpis" class="kpi-strip"></div>
+
+      <div class="split-grid rider-split">
+        <div class="sheet">
+          <div class="kicker">Spatial Consensus</div>
+          <h2 class="sheet-title" style="margin-bottom: 10px;">150 m Pin &amp; Merge Radar</h2>
+          <div class="radar-shell">
+            <svg id="mergeRadarSvg" class="radar-svg" viewBox="0 0 360 230" role="img" aria-label="Saved neighbourhood pins and 150m merge zones"></svg>
+            <p style="color: #a8a29e; margin: 8px 0 0; font-size: 0.78rem;">
+              Blue halo = merged consensus zone (≤ 150 m with shared canonical landmark).
+            </p>
+          </div>
+        </div>
+
+        <div class="sheet">
+          <div class="row-between" style="margin-bottom: 12px;">
+            <div>
+              <div class="kicker">Chain Reliability</div>
+              <h2 class="sheet-title">Saved Landmark Chains</h2>
+            </div>
+            <div class="inline-controls">
+              <select id="dashboardCityFilter" class="compact-select" aria-label="Filter chains by city">
+                <option value="all">All Cities</option>
+                <option value="Chennai">Chennai</option>
+                <option value="Bengaluru">Bengaluru</option>
+                <option value="Hyderabad">Hyderabad</option>
+              </select>
+              <button id="refreshDashboardBtn" class="btn btn-sm" type="button">Refresh</button>
+            </div>
+          </div>
+          <div id="dashboardList" style="display: flex; flex-direction: column; gap: 12px;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="voice.js"></script>
+  <script src="demo.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

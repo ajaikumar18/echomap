@@ -1,0 +1,9 @@
+services:
+  echomap:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - OPTIONAL_TRANSLATE_API_KEY=${OPTIONAL_TRANSLATE_API_KEY:-}
+    restart: unless-stopped
